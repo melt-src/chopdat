@@ -44,13 +44,13 @@ int main(int argc, char **argv)
         fprintf(stderr, "error: the table is null\n");
         break;
     case 0:
-        printf("success: the file \"%s\" (%d,%d) is well formatted\n", file_path, nr, nc);
+        printf("file \"%s\" (%d,%d) is well formatted\n", file_path, nr, nc);
         break;
     case 1:
         fprintf(stderr, "error: no data to parse\n");
         break;
     case 2:
-        fprintf(stderr, "%s:%d:%d error: invalid syntax\n", file_path, nr, nc);
+        fprintf(stderr, "%s:%d error: invalid syntax\n", file_path, nr);
         break;
     default:
         fprintf(stderr, "bollito\n");
@@ -58,18 +58,47 @@ int main(int argc, char **argv)
 
     }
 
-    for (size_t i = 0; i < nt; i++) {
-        chopdat_token *k = chopdat_csv_table_spit_token(t, i);
-        const char *ks = chopdat_token_start(k);
-        size_t kl = chopdat_token_length(k);
-        putchar('\n');
-        fwrite(ks, 1, kl, stdout);
-        putchar(' ');
+    double num = 0;
+    chopdat_token *giulio = chopdat_csv_table_spit_token(t, 1);
+    int output = chopdat_token_to_double(giulio, &num);
+
+    if (output == 1) {
+        fprintf(stderr, "error: double: couldn't convert, null token\n");
+        exit(1);
+    } else if (output == 2) {
+        fprintf(stderr, "error: double: couldn't convert, no numeric data found\n");
+        exit(1);
     }
 
-    if (ferror(stdout)) {
-        fprintf(stderr, "error: could not print token: %s\n", strerror(errno));
+    printf("%f\n", num);
+
+    long j = 0;
+    chopdat_token *giacomo = chopdat_csv_table_spit_token(t, 3);
+    int out = chopdat_token_to_long(giacomo, &j);
+
+    if (out == 1) {
+        fprintf(stderr, "error: long: couldn't convert, null token\n");
+        exit(1);
+    } else if (out == 2) {
+        fprintf(stderr, "error: long: couldn't convert, no numeric data found\n");
+        exit(1);
     }
+
+    printf("%ld\n", j);
+
+    chopdat_token *mattia = chopdat_csv_table_spit_token(t, 0);
+    char bjj[chopdat_token_length(mattia)];
+    int hj = chopdat_token_copy(mattia, bjj);
+
+    if (hj == 1) {
+        fprintf(stderr, "error: copy: couldn't copy token, null token\n");
+        exit(1);
+    } else if (hj == 2) {
+        fprintf(stderr, "error: copy: couldn't copy token, memcpy failed\n");
+        exit(1);
+    }
+
+    printf("%s\n", bjj);
 
     chopdat_csv_table_destroy(t);
     chopdat_buffer_destroy(b);

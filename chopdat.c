@@ -4,8 +4,12 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <errno.h>
+
 #include "chopdat.h"
 #include "dvector/dvector.h"
+
+#define CHOPDAT_COPY_BUF_SIZE 256
 
 static chopdat_csv_table *record(chopdat_csv_table *t, chopdat_buffer *b);
 static chopdat_csv_table *enclosed_token(chopdat_csv_table *t, chopdat_buffer *b);
@@ -95,13 +99,13 @@ void chopdat_buffer_destroy(chopdat_buffer *b)
     free(b);
 }
 
-char *chopdat_buffer_content(chopdat_buffer *b)
+char *chopdat_buffer_content(const chopdat_buffer *b)
 {
     if (!b) return NULL;
     return b->content;
 }
 
-int chopdat_buffer_size(chopdat_buffer *b)
+int chopdat_buffer_size(const chopdat_buffer *b)
 {
     if (!b) return -1;
     return b->content_size;
@@ -125,16 +129,55 @@ void chopdat_token_destroy(chopdat_token *t)
     free(t);
 }
 
-char *chopdat_token_start(chopdat_token *t)
+char *chopdat_token_start(const chopdat_token *t)
 {
     if (!t) return NULL;
     return t->start;
 }
 
-size_t chopdat_token_length(chopdat_token *t)
+size_t chopdat_token_length(const chopdat_token *t)
 {
     if (!t) return 0;
     return t->length;
+}
+
+int chopdat_token_to_double(const chopdat_token *t, double *out)
+{
+    if (!t || !t->start || !out) return 1;
+
+    char *endptr;
+    double d = strtod(t->start, &endptr);
+
+    if (endptr == t->start || errno) return 2;
+
+    *out = d;
+
+    return 0;
+}
+
+int chopdat_token_to_long(const chopdat_token *t, long *out)
+{
+    if (!t || !t->start || !out) return 1;
+
+    char *endptr;
+    long l = strtol(t->start, &endptr, 10);
+
+    if (endptr == t->start || errno) return 2;
+
+    *out = l;
+
+    return 0;
+}
+
+int chopdat_token_copy(const chopdat_token *t, char *out)
+{
+    if (!t || !t->start) return 1;
+
+    if (!memcpy(out, t->start, t->length)) return 2;
+
+    out[t->length] = '\0';
+
+    return 0;
 }
 
 chopdat_csv_table *chopdat_csv_table_create(void)
@@ -169,25 +212,25 @@ void chopdat_csv_table_destroy(chopdat_csv_table *t)
     free(t);
 }
 
-size_t chopdat_csv_table_nrows(chopdat_csv_table *t)
+size_t chopdat_csv_table_nrows(const chopdat_csv_table *t)
 {
     if (!t) return 0;
     return t->rows;
 }
 
-size_t chopdat_csv_table_ncols(chopdat_csv_table *t)
+size_t chopdat_csv_table_ncols(const chopdat_csv_table *t)
 {
     if (!t) return 0;
     return t->columns;
 }
 
-size_t chopdat_csv_table_ntokens(chopdat_csv_table *t)
+size_t chopdat_csv_table_ntokens(const chopdat_csv_table *t)
 {
     if (!t) return 0;
     return t->ntokens;
 }
 
-chopdat_csv_perror chopdat_csv_table_errcode(chopdat_csv_table *t)
+chopdat_csv_perror chopdat_csv_table_errcode(const chopdat_csv_table *t)
 {
     if (!t) return CHOPDAT_CSV_NOTABLE;
     return t->error;
@@ -256,7 +299,6 @@ static chopdat_csv_table *enclosed_token(chopdat_csv_table *t, chopdat_buffer *b
 
     return dquote(t, b);
 }
-
 
 static chopdat_csv_table *token(chopdat_csv_table *t, chopdat_buffer *b) {
     size_t s = b->content_size;

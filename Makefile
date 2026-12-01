@@ -20,5 +20,8 @@ dvector_ptr.o : $(DVEC)/dvector_ptr.c $(DVEC)/dvector.h
 main.o : main.c chopdat.h $(DVEC)/dvector.h
 	$(CC) $(CFLAGS) $(INCLUDE) -c main.c -o main.o
 
+clean :
+	rm -f *.o test
+
 tags:
 	etags *.[ch]
